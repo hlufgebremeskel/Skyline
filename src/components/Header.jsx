@@ -1,15 +1,28 @@
 import { Menu } from 'lucide-react';
 import SearchBar from './SearchBar.jsx';
 
+/**
+ * Header Component
+ *
+ * Displays the selected city title, country, and date/region information,
+ * along with the live geocoding SearchBar and temperature unit switchers.
+ */
 function Header({
   city,
-  searchQuery,
-  onSearchQueryChange,
-  onSearchSubmit,
+  onSelectCity,
   unit,
   onUnitChange,
   onOpenMobileMenu,
 }) {
+  const subtitleParts = [];
+  if (city.admin1 && city.admin1 !== city.name) {
+    subtitleParts.push(city.admin1);
+  }
+  if (city.localDate) {
+    subtitleParts.push(city.localDate);
+  }
+  const subtitle = subtitleParts.join(' • ');
+
   return (
     <header className="dashboard-header">
       <div className="header-left">
@@ -24,18 +37,17 @@ function Header({
 
         <div className="header-location">
           <h1>
-            {city.name}, <span className="header-country">{city.country}</span>
+            {city.name}
+            {city.country && (
+              <span className="header-country">, {city.country}</span>
+            )}
           </h1>
-          <p className="header-date">{city.localDate}</p>
+          {subtitle && <p className="header-date">{subtitle}</p>}
         </div>
       </div>
 
       <div className="header-actions">
-        <SearchBar
-          query={searchQuery}
-          onQueryChange={onSearchQueryChange}
-          onSearchSubmit={onSearchSubmit}
-        />
+        <SearchBar onSelectCity={onSelectCity} />
 
         <div className="unit-toggle" role="group" aria-label="Temperature unit">
           <button

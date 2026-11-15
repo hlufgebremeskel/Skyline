@@ -1,31 +1,53 @@
-// Temporary sample data used in Phase 2 to build and test the UI layout.
-// This will be replaced with live Open-Meteo API responses in Phases 4–7.
+// Temporary sample data used during development.
+// Real city searches now use the Open-Meteo Geocoding API.
+// Weather info will be connected to the Open-Meteo Forecast API in Phase 5.
 
-export const SAMPLE_CITY = {
-  id: 'addis-ababa-et',
+export const DEFAULT_CITY = {
+  id: '344979',
   name: 'Addis Ababa',
   country: 'Ethiopia',
+  countryCode: 'ET',
   admin1: 'Addis Ababa',
+  latitude: 9.02497,
+  longitude: 38.74689,
+  timezone: 'Africa/Addis_Ababa',
   localDate: 'Thursday, November 12, 2026',
 };
 
-export const SAMPLE_RECENT_CITIES = [
+// Aliased for backwards compatibility during Phase transitions
+export const SAMPLE_CITY = DEFAULT_CITY;
+
+export const INITIAL_RECENT_CITIES = [
   {
-    id: 'addis-ababa-et',
+    id: '344979',
     name: 'Addis Ababa',
     country: 'Ethiopia',
+    admin1: 'Addis Ababa',
+    latitude: 9.02497,
+    longitude: 38.74689,
+    timezone: 'Africa/Addis_Ababa',
   },
   {
-    id: 'nairobi-ke',
+    id: '184745',
     name: 'Nairobi',
     country: 'Kenya',
+    admin1: 'Nairobi',
+    latitude: -1.28333,
+    longitude: 36.81667,
+    timezone: 'Africa/Nairobi',
   },
   {
-    id: 'london-gb',
+    id: '2643743',
     name: 'London',
     country: 'United Kingdom',
+    admin1: 'England',
+    latitude: 51.50853,
+    longitude: -0.12574,
+    timezone: 'Europe/London',
   },
 ];
+
+export const SAMPLE_RECENT_CITIES = INITIAL_RECENT_CITIES;
 
 export const SAMPLE_CURRENT_WEATHER = {
   temperature: 22,
@@ -127,4 +149,3 @@ export const SAMPLE_DAILY_FORECAST = [
     maxTemp: 25,
   },
 ];
-

@@ -1,48 +1,309 @@
-import { Search, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { AlertCircle, MapPin, Search, X } from 'lucide-react';
+import useDebounce from '../hooks/useDebounce.js';
+import { searchCities } from '../services/geocodingService.js';
+import Loading from './Loading.jsx';
 
-function SearchBar({ query, onQueryChange, onSearchSubmit }) {
+/**
+ * SearchBar Component with Live Geocoding Suggestions
+ *
+ * Supports:
+ * - Debounced input to avoid excessive API requests.
+ * - Live suggestions dropdown showing city, country, administrative region.
+ * - Keyboard navigation (ArrowUp, ArrowDown, Enter, Escape).
+ * - Loading, empty, and network error handling states.
+ * - Click-outside dismiss handler.
+ *
+ * @param {Object} props
+ * @param {Function} props.onSelectCity - Callback invoked with the selected city object.
+ * @param {string} [props.placeholder='Search city worldwide...']
+ */
+function SearchBar({
+  onSelectCity,
+  placeholder = 'Search city worldwide...',
+}) {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+
+  const containerRef = useRef(null);
+  const inputRef = useRef(null);
+
+  // Debounce the input query by 350ms before calling the geocoding API
+  const debouncedQuery = useDebounce(query, 350);
+
+  // Fetch matching cities when the debounced query changes
+  useEffect(() => {
+    const trimmed = debouncedQuery.trim();
+    if (trimmed.length < 2) {
+      return;
+    }
+
+    let isSubscribed = true;
+    const controller = new AbortController();
+
+    searchCities(trimmed, 8, controller.signal)
+      .then((cities) => {
+        if (isSubscribed) {
+          setResults(cities);
+          setError(null);
+          setIsOpen(true);
+          setHighlightedIndex(-1);
+          setIsLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (isSubscribed) {
+          setError(err.message || 'Error searching for locations.');
+          setResults([]);
+          setIsOpen(true);
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isSubscribed = false;
+      controller.abort();
+    };
+  }, [debouncedQuery]);
+
+  // Close dropdown when clicking outside the SearchBar container
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  const handleInputChange = (event) => {
+    const nextVal = event.target.value;
+    setQuery(nextVal);
+
+    if (nextVal.trim().length < 2) {
+      setResults([]);
+      setError(null);
+      setIsOpen(false);
+      setHighlightedIndex(-1);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+      if (!isOpen) {
+        setIsOpen(true);
+      }
+    }
+  };
+
+  const handleSelect = (city) => {
+    if (onSelectCity) {
+      onSelectCity(city);
+    }
+    setQuery('');
+    setResults([]);
+    setIsOpen(false);
+    setHighlightedIndex(-1);
+    setIsLoading(false);
+  };
+
+  const handleClear = () => {
+    setQuery('');
+    setResults([]);
+    setError(null);
+    setIsOpen(false);
+    setHighlightedIndex(-1);
+    setIsLoading(false);
+    if (inputRef.current) {
+      inputRef.current.focus();
+    }
+  };
+
+  const handleKeyDown = (event) => {
+    if (!isOpen) {
+      if (event.key === 'ArrowDown' && results.length > 0) {
+        setIsOpen(true);
+      }
+      return;
+    }
+
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        setHighlightedIndex((prev) =>
+          prev < results.length - 1 ? prev + 1 : 0
+        );
+        break;
+
+      case 'ArrowUp':
+        event.preventDefault();
+        setHighlightedIndex((prev) =>
+          prev > 0 ? prev - 1 : results.length - 1
+        );
+        break;
+
+      case 'Enter':
+        event.preventDefault();
+        if (highlightedIndex >= 0 && highlightedIndex < results.length) {
+          handleSelect(results[highlightedIndex]);
+        } else if (results.length > 0) {
+          handleSelect(results[0]);
+        }
+        break;
+
+      case 'Escape':
+        event.preventDefault();
+        setIsOpen(false);
+        break;
+
+      default:
+        break;
+    }
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (onSearchSubmit) {
-      onSearchSubmit(query);
+    if (results.length > 0) {
+      const selected =
+        highlightedIndex >= 0 ? results[highlightedIndex] : results[0];
+      handleSelect(selected);
     }
   };
 
   return (
-    <form className="search-bar" role="search" onSubmit={handleSubmit}>
-      <label htmlFor="city-search-input" className="sr-only">
-        Search for a city
-      </label>
+    <div className="search-bar-container" ref={containerRef}>
+      <form
+        className="search-bar"
+        role="search"
+        onSubmit={handleSubmit}
+      >
+        <label htmlFor="city-search-input" className="sr-only">
+          Search for a city
+        </label>
 
-      <div className="search-input-wrapper">
-        <Search className="search-icon" size={18} aria-hidden="true" />
-        <input
-          id="city-search-input"
-          type="search"
-          className="search-input"
-          placeholder="Search city..."
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          autoComplete="off"
-        />
-        {query && (
-          <button
-            type="button"
-            className="search-clear-btn"
-            onClick={() => onQueryChange('')}
-            aria-label="Clear search"
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        )}
-      </div>
+        <div className="search-input-wrapper">
+          <Search className="search-icon" size={18} aria-hidden="true" />
+          <input
+            ref={inputRef}
+            id="city-search-input"
+            type="search"
+            className="search-input"
+            placeholder={placeholder}
+            value={query}
+            onChange={handleInputChange}
+            onFocus={() => {
+              if (results.length > 0 || error) {
+                setIsOpen(true);
+              }
+            }}
+            onKeyDown={handleKeyDown}
+            autoComplete="off"
+            aria-autocomplete="list"
+            aria-controls="city-search-results"
+            aria-expanded={isOpen}
+          />
 
-      <button type="submit" className="search-submit-btn">
-        Search
-      </button>
-    </form>
+          {isLoading && (
+            <Loading inline size={16} message="" className="search-loading" />
+          )}
+
+          {query && !isLoading && (
+            <button
+              type="button"
+              className="search-clear-btn"
+              onClick={handleClear}
+              aria-label="Clear search query"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <button type="submit" className="search-submit-btn">
+          Search
+        </button>
+      </form>
+
+      {/* Floating Suggestions Dropdown */}
+      {isOpen && (
+        <div
+          id="city-search-results"
+          className="search-dropdown"
+          role="listbox"
+          aria-label="City search suggestions"
+        >
+          {isLoading && results.length === 0 && (
+            <div className="search-dropdown-status">
+              <Loading size={18} message="Searching locations..." />
+            </div>
+          )}
+
+          {error && (
+            <div className="search-dropdown-error">
+              <AlertCircle size={18} aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {!isLoading && !error && results.length === 0 && debouncedQuery.trim().length >= 2 && (
+            <div className="search-dropdown-empty">
+              <p>No locations found matching &ldquo;{debouncedQuery.trim()}&rdquo;.</p>
+              <small>Try checking the spelling or searching another city.</small>
+            </div>
+          )}
+
+          {results.length > 0 && (
+            <ul className="search-results-list">
+              {results.map((city, index) => {
+                const isHighlighted = index === highlightedIndex;
+                const regionDetails = [city.admin1, city.country]
+                  .filter(Boolean)
+                  .join(', ');
+
+                return (
+                  <li key={`${city.id}-${index}`}>
+                    <button
+                      type="button"
+                      className={`search-result-item ${
+                        isHighlighted ? 'is-highlighted' : ''
+                      }`}
+                      onClick={() => handleSelect(city)}
+                      onMouseEnter={() => setHighlightedIndex(index)}
+                      role="option"
+                      aria-selected={isHighlighted}
+                    >
+                      <MapPin
+                        className="search-result-icon"
+                        size={16}
+                        aria-hidden="true"
+                      />
+                      <div className="search-result-info">
+                        <span className="search-result-name">{city.name}</span>
+                        {regionDetails && (
+                          <span className="search-result-region">
+                            {regionDetails}
+                          </span>
+                        )}
+                      </div>
+                      <span className="search-result-coords">
+                        {city.latitude.toFixed(2)}°, {city.longitude.toFixed(2)}°
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
 export default SearchBar;
-

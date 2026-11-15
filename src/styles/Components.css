@@ -1,14 +1,21 @@
 /* ==========================================================================
-   Weatherly – Component Specific Styles (Phase 3)
+   Weatherly – Component Specific Styles (Phase 4)
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. SearchBar Component
+   1. SearchBar & Live Geocoding Dropdown
    -------------------------------------------------------------------------- */
+.search-bar-container {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+}
+
 .search-bar {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  width: 100%;
 }
 
 .search-input-wrapper {
@@ -21,7 +28,6 @@
   padding: 0.5rem 0.85rem;
   transition: all var(--transition-fast);
   width: 100%;
-  max-width: 320px;
 }
 
 .search-input-wrapper:focus-within {
@@ -56,6 +62,7 @@
   padding: 2px;
   border-radius: var(--radius-sm);
   transition: color var(--transition-fast);
+  flex-shrink: 0;
 }
 
 .search-clear-btn:hover {
@@ -78,8 +85,214 @@
   box-shadow: 0 2px 10px rgba(56, 189, 248, 0.35);
 }
 
+/* Floating Results Dropdown */
+.search-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background-color: rgba(15, 23, 42, 0.96);
+  border: 1px solid var(--color-border-hover);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(16px);
+  z-index: 50;
+  overflow: hidden;
+  max-height: 380px;
+  overflow-y: auto;
+  animation: dropdownFadeIn 160ms ease-out;
+}
+
+@keyframes dropdownFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.search-dropdown-status,
+.search-dropdown-error,
+.search-dropdown-empty {
+  padding: 1.25rem 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.search-dropdown-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  color: #f87171;
+  background-color: rgba(239, 68, 68, 0.1);
+  padding: 0.85rem 1rem;
+}
+
+.search-dropdown-empty p {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.search-dropdown-empty small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-text-tertiary);
+  font-size: 0.775rem;
+}
+
+.search-results-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem;
+}
+
+.search-result-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-md);
+  text-align: left;
+  transition: all var(--transition-fast);
+  color: var(--color-text-primary);
+  border: 1px solid transparent;
+}
+
+.search-result-item:hover,
+.search-result-item.is-highlighted {
+  background-color: var(--color-bg-surface-elevated);
+  border-color: rgba(56, 189, 248, 0.25);
+}
+
+.search-result-icon {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.search-result-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.search-result-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.search-result-region {
+  font-size: 0.775rem;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search-result-coords {
+  font-size: 0.725rem;
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  background-color: rgba(148, 163, 184, 0.08);
+  padding: 0.2rem 0.45rem;
+  border-radius: var(--radius-sm);
+}
+
 /* --------------------------------------------------------------------------
-   2. CurrentWeather Card (Hero)
+   2. Loading & Error Banner Components
+   -------------------------------------------------------------------------- */
+.loading-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  color: var(--color-accent);
+  font-size: 0.875rem;
+  padding: 0.5rem;
+}
+
+.loading-container.is-inline {
+  padding: 0;
+}
+
+.loading-spinner {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-text {
+  color: var(--color-text-secondary);
+}
+
+.error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  background-color: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.25rem;
+  color: #fca5a5;
+}
+
+.error-icon {
+  color: #ef4444;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.error-content {
+  flex: 1;
+}
+
+.error-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #fecaca;
+}
+
+.error-message {
+  font-size: 0.825rem;
+  color: #fca5a5;
+  margin-top: 0.2rem;
+}
+
+.error-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background-color: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fee2e2;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.error-retry-btn:hover {
+  background-color: rgba(239, 68, 68, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   3. CurrentWeather Card (Hero)
    -------------------------------------------------------------------------- */
 .current-weather-card {
   position: relative;
@@ -175,7 +388,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   3. WeatherDetails & WeatherCard Grid
+   4. WeatherDetails & WeatherCard Grid
    -------------------------------------------------------------------------- */
 .weather-details {
   display: flex;
@@ -256,7 +469,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   4. HourlyForecast Component
+   5. HourlyForecast Component
    -------------------------------------------------------------------------- */
 .hourly-list {
   display: flex;
@@ -306,7 +519,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   5. DailyForecast Component
+   6. DailyForecast Component
    -------------------------------------------------------------------------- */
 .daily-list {
   display: flex;
@@ -373,11 +586,17 @@
 }
 
 /* --------------------------------------------------------------------------
-   Responsive Component Tweaks
+   Responsive Tweaks
    -------------------------------------------------------------------------- */
 @media (max-width: 900px) {
   .weather-details-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .search-bar-container {
+    max-width: 100%;
   }
 }
 
@@ -436,4 +655,3 @@
     font-size: 0.875rem;
   }
 }
-
