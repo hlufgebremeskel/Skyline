@@ -1,7 +1,9 @@
 import {
   Cloud,
+  CloudDrizzle,
   CloudFog,
   CloudLightning,
+  CloudMoon,
   CloudRain,
   CloudSnow,
   CloudSun,
@@ -11,13 +13,15 @@ import {
 
 const ICON_MAP = {
   sunny: Sun,
+  'clear-night': Moon,
   'partly-cloudy': CloudSun,
+  'partly-cloudy-night': CloudMoon,
   cloudy: Cloud,
+  drizzle: CloudDrizzle,
   rain: CloudRain,
   storm: CloudLightning,
   snow: CloudSnow,
   fog: CloudFog,
-  'clear-night': Moon,
 };
 
 function WeatherIcon({ type, size = 24, className = '' }) {
@@ -27,4 +31,3 @@ function WeatherIcon({ type, size = 24, className = '' }) {
 }
 
 export default WeatherIcon;
-

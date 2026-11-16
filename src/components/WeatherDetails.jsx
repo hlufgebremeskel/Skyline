@@ -1,7 +1,42 @@
 import { CloudRain, Compass, Droplets, Sunrise, Sunset, Wind } from 'lucide-react';
 import WeatherCard from './WeatherCard.jsx';
 
-function WeatherDetails({ weather }) {
+/**
+ * WeatherDetails Component
+ *
+ * Displays a 6-card grid for:
+ * - Humidity (%)
+ * - Wind Speed (km/h)
+ * - Wind Direction (compass bearing)
+ * - Precipitation (mm)
+ * - Sunrise (local time)
+ * - Sunset (local time)
+ *
+ * @param {Object} props
+ * @param {Object|null} props.weather - Current weather data.
+ * @param {boolean} [props.isLoading=false] - Whether data is currently loading.
+ */
+function WeatherDetails({ weather, isLoading = false }) {
+  if (isLoading || !weather) {
+    return (
+      <section
+        className="weather-details is-loading"
+        aria-label="Loading weather details"
+      >
+        <h2 className="section-heading">Weather Details</h2>
+        <div className="weather-details-grid">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div key={index} className="weather-card is-loading">
+              <div className="skeleton skeleton-card-title" />
+              <div className="skeleton skeleton-card-value" />
+              <div className="skeleton skeleton-card-subtitle" />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
+
   const detailItems = [
     {
       id: 'humidity',
@@ -24,7 +59,10 @@ function WeatherDetails({ weather }) {
       title: 'Wind Direction',
       value: weather.windDirection,
       unit: '',
-      subtitle: 'Prevailing wind bearing',
+      subtitle:
+        typeof weather.windDirectionDeg === 'number'
+          ? `${weather.windDirectionDeg}° bearing`
+          : 'Prevailing bearing',
       icon: Compass,
     },
     {
@@ -32,7 +70,7 @@ function WeatherDetails({ weather }) {
       title: 'Precipitation',
       value: weather.precipitation,
       unit: 'mm',
-      subtitle: 'Recent rainfall amount',
+      subtitle: 'Current rainfall accumulation',
       icon: CloudRain,
     },
     {
@@ -54,7 +92,10 @@ function WeatherDetails({ weather }) {
   ];
 
   return (
-    <section className="weather-details" aria-labelledby="weather-details-heading">
+    <section
+      className="weather-details"
+      aria-labelledby="weather-details-heading"
+    >
       <h2 id="weather-details-heading" className="section-heading">
         Weather Details
       </h2>
@@ -76,4 +117,3 @@ function WeatherDetails({ weather }) {
 }
 
 export default WeatherDetails;
-
