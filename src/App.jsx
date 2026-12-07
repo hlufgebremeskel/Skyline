@@ -6,11 +6,7 @@ import Header from './components/Header.jsx';
 import HourlyForecast from './components/HourlyForecast.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import WeatherDetails from './components/WeatherDetails.jsx';
-import {
-  DEFAULT_CITY,
-  INITIAL_RECENT_CITIES,
-  SAMPLE_DAILY_FORECAST,
-} from './data/sampleWeatherData.js';
+import { DEFAULT_CITY, INITIAL_RECENT_CITIES } from './data/sampleWeatherData.js';
 import useWeather from './hooks/useWeather.js';
 import { formatCityLocalDate } from './utils/dateFormatter.js';
 
@@ -21,10 +17,11 @@ function App() {
   const [activeSection, setActiveSection] = useState('overview');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  // Live real-time weather and hourly forecast via useWeather hook
+  // Live real-time weather, hourly forecast, and 7-day forecast via useWeather hook
   const {
     weather,
     hourlyForecast,
+    dailyForecast,
     isLoading: isWeatherLoading,
     error: weatherError,
     refetch: refetchWeather,
@@ -121,7 +118,11 @@ function App() {
             unit={unit}
             isLoading={isWeatherLoading}
           />
-          <DailyForecast days={SAMPLE_DAILY_FORECAST} unit={unit} />
+          <DailyForecast
+            days={dailyForecast}
+            unit={unit}
+            isLoading={isWeatherLoading}
+          />
         </main>
       </div>
     </div>
