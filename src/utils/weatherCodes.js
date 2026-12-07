@@ -98,35 +98,3 @@ export function degreesToCompass(degrees) {
   const index = Math.round((degrees % 360) / 22.5) % 16;
   return directions[index];
 }
-
-/**
- * Formats an ISO 8601 time string (e.g. "2026-11-16T06:18") into a local 12-hour time format.
- *
- * @param {string} isoString - ISO date-time string.
- * @returns {string} Formatted time string (e.g., "06:18 AM").
- */
-export function formatTimeFromIso(isoString) {
-  if (!isoString) {
-    return '--:--';
-  }
-
-  try {
-    const parts = isoString.split('T');
-    if (parts.length < 2) {
-      return isoString;
-    }
-
-    const [hoursStr, minutesStr] = parts[1].split(':');
-    let hours = parseInt(hoursStr, 10);
-    const minutes = minutesStr ? minutesStr.slice(0, 2) : '00';
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-
-    hours = hours % 12;
-    hours = hours ? hours : 12; // convert '0' to '12'
-    const formattedHours = hours < 10 ? `0${hours}` : `${hours}`;
-
-    return `${formattedHours}:${minutes} ${ampm}`;
-  } catch {
-    return isoString;
-  }
-}
