@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fetchCurrentWeather } from '../services/weatherService.js';
+import { fetchWeatherForecast } from '../services/weatherService.js';
 
 /**
  * Custom React Hook: useWeather
  *
- * Fetches and manages real-time weather data for given coordinates.
- * Automatically fetches whenever coordinates or timezone change,
+ * Fetches and manages real-time weather and hourly forecast data for given coordinates.
+ * Automatically refetches whenever coordinates or timezone change,
  * provides loading and error states, and supports manual refetching.
  *
  * @param {number|null} latitude - Latitude coordinate.
  * @param {number|null} longitude - Longitude coordinate.
  * @param {string} [timezone='auto'] - Local timezone string.
- * @returns {Object} { weather, isLoading, error, refetch }
+ * @returns {Object} { weather, hourlyForecast, isLoading, error, refetch }
  */
 export function useWeather(latitude, longitude, timezone = 'auto') {
   const [weather, setWeather] = useState(null);
+  const [hourlyForecast, setHourlyForecast] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reloadTrigger, setReloadTrigger] = useState(0);
@@ -27,10 +28,11 @@ export function useWeather(latitude, longitude, timezone = 'auto') {
     let isSubscribed = true;
     const controller = new AbortController();
 
-    fetchCurrentWeather(latitude, longitude, timezone, controller.signal)
+    fetchWeatherForecast(latitude, longitude, timezone, controller.signal)
       .then((data) => {
         if (isSubscribed && data) {
-          setWeather(data);
+          setWeather(data.current);
+          setHourlyForecast(data.hourly || []);
           setError(null);
           setIsLoading(false);
         }
@@ -55,6 +57,7 @@ export function useWeather(latitude, longitude, timezone = 'auto') {
 
   return {
     weather,
+    hourlyForecast,
     isLoading,
     error,
     refetch,
