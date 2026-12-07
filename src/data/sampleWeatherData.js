@@ -1,7 +1,7 @@
 import { formatCityLocalDate } from '../utils/dateFormatter.js';
 
-// Default location and temporary daily sample data used until Phase 7
-// connects the 7-day forecast to live Open-Meteo daily data.
+// Default location and initial fallback recent cities used on first visit.
+// All current, hourly, and 7-day weather forecasts are fetched live from Open-Meteo.
 
 export const DEFAULT_CITY = {
   id: '344979',
@@ -42,64 +42,5 @@ export const INITIAL_RECENT_CITIES = [
     latitude: 51.50853,
     longitude: -0.12574,
     timezone: 'Europe/London',
-  },
-];
-
-export const SAMPLE_DAILY_FORECAST = [
-  {
-    date: '2026-11-12',
-    day: 'Today',
-    description: 'Partly cloudy',
-    iconType: 'partly-cloudy',
-    minTemp: 13,
-    maxTemp: 24,
-  },
-  {
-    date: '2026-11-13',
-    day: 'Fri',
-    description: 'Mostly sunny',
-    iconType: 'sunny',
-    minTemp: 12,
-    maxTemp: 25,
-  },
-  {
-    date: '2026-11-14',
-    day: 'Sat',
-    description: 'Light showers',
-    iconType: 'rain',
-    minTemp: 13,
-    maxTemp: 22,
-  },
-  {
-    date: '2026-11-15',
-    day: 'Sun',
-    description: 'Thunderstorm',
-    iconType: 'storm',
-    minTemp: 12,
-    maxTemp: 21,
-  },
-  {
-    date: '2026-11-16',
-    day: 'Mon',
-    description: 'Overcast clouds',
-    iconType: 'cloudy',
-    minTemp: 11,
-    maxTemp: 22,
-  },
-  {
-    date: '2026-11-17',
-    day: 'Tue',
-    description: 'Partly cloudy',
-    iconType: 'partly-cloudy',
-    minTemp: 12,
-    maxTemp: 24,
-  },
-  {
-    date: '2026-11-18',
-    day: 'Wed',
-    description: 'Clear sky',
-    iconType: 'sunny',
-    minTemp: 13,
-    maxTemp: 25,
   },
 ];
