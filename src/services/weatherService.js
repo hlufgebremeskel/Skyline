@@ -1,13 +1,14 @@
 /**
  * Weather Service
  * Interacts with the Open-Meteo Forecast API to retrieve real-time weather
- * conditions and upcoming hourly forecasts.
+ * conditions, 24-hour hourly forecasts, and 7-day daily forecasts.
  *
  * Endpoint: https://api.open-meteo.com/v1/forecast
  * Documentation: https://open-meteo.com/en/docs
  */
 
 import {
+  formatDailyDate,
   formatHourFromIso,
   formatTimeFromIso,
 } from '../utils/dateFormatter.js';
@@ -19,6 +20,7 @@ import {
 
 const WEATHER_BASE_URL = 'https://api.open-meteo.com/v1/forecast';
 const HOURLY_FORECAST_COUNT = 24;
+const DAILY_FORECAST_DAYS = 7;
 
 /**
  * Normalizes Open-Meteo current conditions and today's daily extremes.
@@ -134,13 +136,65 @@ function parseHourlyForecast(hourly, currentTime) {
 }
 
 /**
- * Fetches current weather and hourly forecast for the specified coordinates.
+ * Extracts and normalizes the 7-day daily weather forecast.
+ *
+ * @param {Object} daily - Raw daily arrays from Open-Meteo.
+ * @returns {Array<Object>} Array of up to 7 daily forecast entries.
+ */
+function parseDailyForecast(daily) {
+  if (!daily || !Array.isArray(daily.time) || daily.time.length === 0) {
+    return [];
+  }
+
+  const dates = daily.time;
+  const maxTemps = daily.temperature_2m_max || [];
+  const minTemps = daily.temperature_2m_min || [];
+  const codes = daily.weather_code || [];
+  const sunrises = daily.sunrise || [];
+  const sunsets = daily.sunset || [];
+  const maxWinds = daily.wind_speed_10m_max || [];
+  const precipProbs = daily.precipitation_probability_max || [];
+
+  const totalDays = Math.min(DAILY_FORECAST_DAYS, dates.length);
+  const sevenDayForecast = [];
+
+  for (let i = 0; i < totalDays; i += 1) {
+    const isoDate = dates[i];
+    const { dayName, shortDate, fullDate } = formatDailyDate(isoDate, i);
+    const weatherCode = codes[i];
+    const rawMax = maxTemps[i];
+    const rawMin = minTemps[i];
+    const rawWind = maxWinds[i];
+    const rawProb = precipProbs[i];
+
+    sevenDayForecast.push({
+      date: isoDate,
+      day: dayName,
+      shortDate,
+      fullDate,
+      weatherCode,
+      description: getWeatherDescription(weatherCode),
+      iconType: getWeatherIconType(weatherCode, 1),
+      minTemp: typeof rawMin === 'number' ? Math.round(rawMin) : null,
+      maxTemp: typeof rawMax === 'number' ? Math.round(rawMax) : null,
+      sunrise: formatTimeFromIso(sunrises[i]),
+      sunset: formatTimeFromIso(sunsets[i]),
+      maxWindSpeed: typeof rawWind === 'number' ? Math.round(rawWind) : 0,
+      precipitationProbability: typeof rawProb === 'number' ? rawProb : 0,
+    });
+  }
+
+  return sevenDayForecast;
+}
+
+/**
+ * Fetches current weather, 24-hour hourly forecast, and 7-day daily forecast.
  *
  * @param {number} latitude - Latitude coordinate (-90 to 90).
  * @param {number} longitude - Longitude coordinate (-180 to 180).
  * @param {string} [timezone='auto'] - Timezone string (e.g. "Africa/Addis_Ababa", "auto").
  * @param {AbortSignal} [signal] - Optional AbortSignal to cancel in-flight requests.
- * @returns {Promise<Object|null>} Normalized { current, hourly } payload, or null if aborted.
+ * @returns {Promise<Object|null>} Normalized { current, hourly, daily } payload, or null if aborted.
  */
 export async function fetchWeatherForecast(
   latitude,
@@ -172,11 +226,15 @@ export async function fetchWeatherForecast(
       'is_day',
     ].join(','),
     daily: [
+      'weather_code',
       'temperature_2m_max',
       'temperature_2m_min',
       'sunrise',
       'sunset',
+      'wind_speed_10m_max',
+      'precipitation_probability_max',
     ].join(','),
+    forecast_days: DAILY_FORECAST_DAYS.toString(),
     timezone: timezone || 'auto',
   });
 
@@ -198,6 +256,7 @@ export async function fetchWeatherForecast(
     return {
       current: parseCurrentWeather(data.current, data.daily, data.timezone),
       hourly: parseHourlyForecast(data.hourly, data.current.time),
+      daily: parseDailyForecast(data.daily),
     };
   } catch (error) {
     if (error.name === 'AbortError') {
