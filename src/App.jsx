@@ -10,9 +10,9 @@ import {
   DEFAULT_CITY,
   INITIAL_RECENT_CITIES,
   SAMPLE_DAILY_FORECAST,
-  SAMPLE_HOURLY_FORECAST,
 } from './data/sampleWeatherData.js';
 import useWeather from './hooks/useWeather.js';
+import { formatCityLocalDate } from './utils/dateFormatter.js';
 
 function App() {
   const [selectedCity, setSelectedCity] = useState(DEFAULT_CITY);
@@ -21,9 +21,10 @@ function App() {
   const [activeSection, setActiveSection] = useState('overview');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  // Live real-time weather integration via useWeather hook
+  // Live real-time weather and hourly forecast via useWeather hook
   const {
     weather,
+    hourlyForecast,
     isLoading: isWeatherLoading,
     error: weatherError,
     refetch: refetchWeather,
@@ -40,19 +41,9 @@ function App() {
    * @param {Object} city - The normalized city object from Geocoding or Recent list.
    */
   const handleSelectCity = (city) => {
-    // Format a friendly local date string for the selected city
-    const now = new Date();
-    let localDateString = now.toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      timeZone: city.timezone || undefined,
-    });
-
     const enrichedCity = {
       ...city,
-      localDate: localDateString,
+      localDate: formatCityLocalDate(city.timezone),
     };
 
     setSelectedCity(enrichedCity);
@@ -125,7 +116,11 @@ function App() {
             />
           </section>
 
-          <HourlyForecast hours={SAMPLE_HOURLY_FORECAST} unit={unit} />
+          <HourlyForecast
+            hours={hourlyForecast}
+            unit={unit}
+            isLoading={isWeatherLoading}
+          />
           <DailyForecast days={SAMPLE_DAILY_FORECAST} unit={unit} />
         </main>
       </div>
