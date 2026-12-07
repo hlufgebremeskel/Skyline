@@ -64,6 +64,65 @@ export function formatHourFromIso(isoString) {
 }
 
 /**
+ * Formats an ISO 8601 date string ("YYYY-MM-DD") into weekday and date labels
+ * without introducing browser-timezone off-by-one-day shifts.
+ *
+ * @param {string} isoDate - Calendar date string from Open-Meteo (e.g. "2026-12-07").
+ * @param {number} [index=0] - Index in the 7-day array (0 represents today).
+ * @returns {{ dayName: string, shortDate: string, fullDate: string }} Formatted labels.
+ */
+export function formatDailyDate(isoDate, index = 0) {
+  if (!isoDate || typeof isoDate !== 'string') {
+    return {
+      dayName: index === 0 ? 'Today' : '--',
+      shortDate: '--',
+      fullDate: '--',
+    };
+  }
+
+  const [yearStr, monthStr, dayStr] = isoDate.split('-');
+  const year = parseInt(yearStr, 10);
+  const month = parseInt(monthStr, 10);
+  const day = parseInt(dayStr, 10);
+
+  if (Number.isNaN(year) || Number.isNaN(month) || Number.isNaN(day)) {
+    return {
+      dayName: index === 0 ? 'Today' : isoDate,
+      shortDate: isoDate,
+      fullDate: isoDate,
+    };
+  }
+
+  // Construct UTC midnight and format with timeZone: 'UTC' so the calendar date
+  // never shifts backward or forward based on the viewer's local timezone.
+  const utcDate = new Date(Date.UTC(year, month - 1, day));
+
+  const weekdayShort = utcDate.toLocaleDateString('en-US', {
+    weekday: 'short',
+    timeZone: 'UTC',
+  });
+
+  const shortDate = utcDate.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+
+  const fullDate = utcDate.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+
+  return {
+    dayName: index === 0 ? 'Today' : weekdayShort,
+    shortDate,
+    fullDate,
+  };
+}
+
+/**
  * Formats today's date in the selected city's IANA timezone.
  *
  * @param {string} [timezone] - IANA timezone identifier (e.g. "Africa/Addis_Ababa").
