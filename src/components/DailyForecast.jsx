@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, Droplets, Sunrise, Sunset, Wind } from 'lucide-react';
-import { formatTemperature } from '../utils/temperature.js';
+import { formatTemperatureWithUnit } from '../utils/temperature.js';
 import WeatherIcon from './WeatherIcon.jsx';
 
 /**
@@ -66,10 +66,8 @@ function DailyForecast({ days = [], unit = 'C', isLoading = false }) {
         <ul className="daily-list">
           {days.map((day) => {
             const isExpanded = expandedDate === day.date;
-            const minTemp = formatTemperature(day.minTemp, unit);
-            const maxTemp = formatTemperature(day.maxTemp, unit);
-            const minDisplay = minTemp === '--' ? '--' : `${minTemp}°${unit}`;
-            const maxDisplay = maxTemp === '--' ? '--' : `${maxTemp}°${unit}`;
+            const minDisplay = formatTemperatureWithUnit(day.minTemp, unit);
+            const maxDisplay = formatTemperatureWithUnit(day.maxTemp, unit);
             const precipProb =
               typeof day.precipitationProbability === 'number'
                 ? day.precipitationProbability
