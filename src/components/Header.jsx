@@ -1,5 +1,6 @@
 import { Menu } from 'lucide-react';
 import SearchBar from './SearchBar.jsx';
+import UnitToggle from './UnitToggle.jsx';
 
 /**
  * Header Component
@@ -48,25 +49,12 @@ function Header({
 
       <div className="header-actions">
         <SearchBar onSelectCity={onSelectCity} />
-
-        <div className="unit-toggle" role="group" aria-label="Temperature unit">
-          <button
-            type="button"
-            className={`unit-btn ${unit === 'C' ? 'active' : ''}`}
-            onClick={() => onUnitChange('C')}
-            aria-pressed={unit === 'C'}
-          >
-            °C
-          </button>
-          <button
-            type="button"
-            className={`unit-btn ${unit === 'F' ? 'active' : ''}`}
-            onClick={() => onUnitChange('F')}
-            aria-pressed={unit === 'F'}
-          >
-            °F
-          </button>
-        </div>
+        <UnitToggle
+          unit={unit}
+          onUnitChange={onUnitChange}
+          variant="compact"
+          ariaLabel="Temperature unit"
+        />
       </div>
     </header>
   );
