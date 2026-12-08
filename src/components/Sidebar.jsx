@@ -1,4 +1,5 @@
 import { CalendarDays, Clock, CloudSun, History, LayoutDashboard, MapPin, X } from 'lucide-react';
+import UnitToggle from './UnitToggle.jsx';
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', href: '#overview', icon: LayoutDashboard },
@@ -124,24 +125,12 @@ function Sidebar({
           <h2 id="unit-setting-heading" className="sidebar-section-title">
             Temperature Unit
           </h2>
-          <div className="unit-toggle" role="group" aria-label="Sidebar temperature unit">
-            <button
-              type="button"
-              className={`unit-btn ${unit === 'C' ? 'active' : ''}`}
-              onClick={() => onUnitChange('C')}
-              aria-pressed={unit === 'C'}
-            >
-              Celsius (°C)
-            </button>
-            <button
-              type="button"
-              className={`unit-btn ${unit === 'F' ? 'active' : ''}`}
-              onClick={() => onUnitChange('F')}
-              aria-pressed={unit === 'F'}
-            >
-              Fahrenheit (°F)
-            </button>
-          </div>
+          <UnitToggle
+            unit={unit}
+            onUnitChange={onUnitChange}
+            variant="full"
+            ariaLabel="Sidebar temperature unit"
+          />
         </section>
       </aside>
     </>
