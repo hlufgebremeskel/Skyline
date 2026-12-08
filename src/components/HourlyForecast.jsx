@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { ChevronLeft, ChevronRight, Droplets } from 'lucide-react';
-import { formatTemperature } from '../utils/temperature.js';
+import { formatTemperatureWithUnit } from '../utils/temperature.js';
 import WeatherIcon from './WeatherIcon.jsx';
 
 const SCROLL_STEP_PX = 280;
@@ -93,7 +93,7 @@ function HourlyForecast({ hours = [], unit = 'C', isLoading = false }) {
         >
           {hours.map((hour, index) => {
             const isNow = index === 0 || hour.time === 'Now';
-            const formattedTemp = formatTemperature(hour.temperature, unit);
+            const tempDisplay = formatTemperatureWithUnit(hour.temperature, unit);
             const precipProb =
               typeof hour.precipitationProbability === 'number'
                 ? hour.precipitationProbability
@@ -103,7 +103,7 @@ function HourlyForecast({ hours = [], unit = 'C', isLoading = false }) {
               <li
                 key={hour.isoTime || `${hour.time}-${index}`}
                 className={`hourly-item ${isNow ? 'is-now' : ''}`}
-                title={`${hour.clockTime || hour.time}: ${hour.description}`}
+                title={`${hour.clockTime || hour.time}: ${hour.description}, ${tempDisplay}`}
               >
                 <span className="hourly-time">{hour.time}</span>
 
@@ -116,9 +116,7 @@ function HourlyForecast({ hours = [], unit = 'C', isLoading = false }) {
                   <span className="sr-only">{hour.description}</span>
                 </span>
 
-                <span className="hourly-temp">
-                  {formattedTemp === '--' ? '--' : `${formattedTemp}°${unit}`}
-                </span>
+                <span className="hourly-temp">{tempDisplay}</span>
 
                 <span
                   className={`hourly-precip ${precipProb > 0 ? 'has-rain' : ''}`}
