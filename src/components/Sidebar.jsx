@@ -10,9 +10,11 @@ const NAV_ITEMS = [
 function Sidebar({
   activeSection,
   onSelectSection,
-  recentCities,
+  recentCities = [],
   selectedCityId,
   onSelectCity,
+  onRemoveRecentCity,
+  onClearRecentCities,
   unit,
   onUnitChange,
   isOpen = false,
@@ -89,35 +91,83 @@ function Sidebar({
 
         <section className="sidebar-recent" aria-labelledby="recent-searches-heading">
           <div className="sidebar-section-header">
-            <History size={15} aria-hidden="true" />
-            <h2 id="recent-searches-heading" className="sidebar-section-title">
-              Recent Searches
-            </h2>
+            <div className="sidebar-section-title-group">
+              <History size={15} aria-hidden="true" />
+              <h2 id="recent-searches-heading" className="sidebar-section-title">
+                Recent Searches
+              </h2>
+            </div>
+
+            {recentCities.length > 0 && onClearRecentCities && (
+              <button
+                type="button"
+                className="recent-clear-btn"
+                onClick={onClearRecentCities}
+                aria-label="Clear all recent searches"
+              >
+                Clear
+              </button>
+            )}
           </div>
 
           {recentCities.length > 0 ? (
             <ul className="recent-list">
               {recentCities.map((city) => {
-                const isSelected = city.id === selectedCityId;
+                const isSelected = String(city.id) === String(selectedCityId);
+                const metaParts = [];
+                if (city.admin1 && city.admin1 !== city.name) {
+                  metaParts.push(city.admin1);
+                }
+                if (city.country) {
+                  metaParts.push(city.country);
+                }
+                const metaLabel = metaParts.join(', ');
 
                 return (
-                  <li key={city.id}>
+                  <li
+                    key={city.id}
+                    className={`recent-item ${isSelected ? 'active' : ''}`}
+                  >
                     <button
                       type="button"
-                      className={`recent-city-btn ${isSelected ? 'active' : ''}`}
+                      className="recent-city-btn"
                       onClick={() => handleCityClick(city)}
                       aria-current={isSelected ? 'true' : undefined}
+                      title={metaLabel ? `${city.name}, ${metaLabel}` : city.name}
                     >
-                      <MapPin size={15} aria-hidden="true" />
-                      <span className="recent-city-name">{city.name}</span>
-                      <span className="recent-city-country">{city.country}</span>
+                      <MapPin
+                        size={15}
+                        className="recent-city-icon"
+                        aria-hidden="true"
+                      />
+                      <span className="recent-city-text">
+                        <span className="recent-city-name">{city.name}</span>
+                        {metaLabel && (
+                          <span className="recent-city-country">{metaLabel}</span>
+                        )}
+                      </span>
                     </button>
+
+                    {onRemoveRecentCity && (
+                      <button
+                        type="button"
+                        className="recent-remove-btn"
+                        onClick={() => onRemoveRecentCity(city.id)}
+                        aria-label={`Remove ${city.name} from recent searches`}
+                        title={`Remove ${city.name}`}
+                      >
+                        <X size={14} aria-hidden="true" />
+                      </button>
+                    )}
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p className="recent-empty">No recent searches yet.</p>
+            <div className="recent-empty">
+              <p>No recent searches yet.</p>
+              <small>Search for a city above to save it here.</small>
+            </div>
           )}
         </section>
 
