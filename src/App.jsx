@@ -7,15 +7,31 @@ import HourlyForecast from './components/HourlyForecast.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import WeatherDetails from './components/WeatherDetails.jsx';
 import { DEFAULT_CITY, INITIAL_RECENT_CITIES } from './data/sampleWeatherData.js';
+import useLocalStorage from './hooks/useLocalStorage.js';
 import useWeather from './hooks/useWeather.js';
 import { formatCityLocalDate } from './utils/dateFormatter.js';
+import {
+  TEMPERATURE_UNITS,
+  normalizeTemperatureUnit,
+} from './utils/temperature.js';
+
+const STORAGE_UNIT_KEY = 'weatherly_temperature_unit';
 
 function App() {
   const [selectedCity, setSelectedCity] = useState(DEFAULT_CITY);
   const [recentCities, setRecentCities] = useState(INITIAL_RECENT_CITIES);
-  const [unit, setUnit] = useState('C');
+  const [storedUnit, setStoredUnit] = useLocalStorage(
+    STORAGE_UNIT_KEY,
+    TEMPERATURE_UNITS.CELSIUS
+  );
   const [activeSection, setActiveSection] = useState('overview');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  const unit = normalizeTemperatureUnit(storedUnit);
+
+  const handleUnitChange = (nextUnit) => {
+    setStoredUnit(normalizeTemperatureUnit(nextUnit));
+  };
 
   // Live real-time weather, hourly forecast, and 7-day forecast via useWeather hook
   const {
@@ -74,7 +90,7 @@ function App() {
         selectedCityId={selectedCity.id}
         onSelectCity={handleSelectCity}
         unit={unit}
-        onUnitChange={setUnit}
+        onUnitChange={handleUnitChange}
         isOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
       />
@@ -84,7 +100,7 @@ function App() {
           city={selectedCity}
           onSelectCity={handleSelectCity}
           unit={unit}
-          onUnitChange={setUnit}
+          onUnitChange={handleUnitChange}
           onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
         />
 
