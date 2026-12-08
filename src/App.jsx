@@ -6,20 +6,36 @@ import Header from './components/Header.jsx';
 import HourlyForecast from './components/HourlyForecast.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import WeatherDetails from './components/WeatherDetails.jsx';
-import { DEFAULT_CITY, INITIAL_RECENT_CITIES } from './data/sampleWeatherData.js';
+import { DEFAULT_CITY } from './data/sampleWeatherData.js';
 import useLocalStorage from './hooks/useLocalStorage.js';
 import useWeather from './hooks/useWeather.js';
 import { formatCityLocalDate } from './utils/dateFormatter.js';
+import {
+  addCityToRecentSearches,
+  isValidCity,
+  normalizeCityRecord,
+  removeCityFromRecentSearches,
+  sanitizeRecentCities,
+} from './utils/recentSearches.js';
 import {
   TEMPERATURE_UNITS,
   normalizeTemperatureUnit,
 } from './utils/temperature.js';
 
 const STORAGE_UNIT_KEY = 'weatherly_temperature_unit';
+const STORAGE_RECENT_CITIES_KEY = 'weatherly_recent_searches';
+const STORAGE_SELECTED_CITY_KEY = 'weatherly_selected_city';
+const EMPTY_RECENT_CITIES = [];
 
 function App() {
-  const [selectedCity, setSelectedCity] = useState(DEFAULT_CITY);
-  const [recentCities, setRecentCities] = useState(INITIAL_RECENT_CITIES);
+  const [storedSelectedCity, setStoredSelectedCity] = useLocalStorage(
+    STORAGE_SELECTED_CITY_KEY,
+    DEFAULT_CITY
+  );
+  const [storedRecentCities, setStoredRecentCities] = useLocalStorage(
+    STORAGE_RECENT_CITIES_KEY,
+    EMPTY_RECENT_CITIES
+  );
   const [storedUnit, setStoredUnit] = useLocalStorage(
     STORAGE_UNIT_KEY,
     TEMPERATURE_UNITS.CELSIUS
@@ -28,6 +44,16 @@ function App() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const unit = normalizeTemperatureUnit(storedUnit);
+  const recentCities = sanitizeRecentCities(storedRecentCities);
+
+  const activeBaseCity = isValidCity(storedSelectedCity)
+    ? normalizeCityRecord(storedSelectedCity)
+    : DEFAULT_CITY;
+
+  const selectedCity = {
+    ...activeBaseCity,
+    localDate: formatCityLocalDate(activeBaseCity.timezone),
+  };
 
   const handleUnitChange = (nextUnit) => {
     setStoredUnit(normalizeTemperatureUnit(nextUnit));
@@ -48,37 +74,32 @@ function App() {
   );
 
   /**
-   * Updates the active city when selected from search or recent history.
-   * Prepends the city to recent searches, avoiding duplicate entries.
+   * Updates the active city when selected from search or recent history,
+   * persists the selection, and adds it to localStorage recent searches
+   * without duplicate entries.
    *
-   * @param {Object} city - The normalized city object from Geocoding or Recent list.
+   * @param {Object} city - The city object from Geocoding or Recent list.
    */
   const handleSelectCity = (city) => {
-    const enrichedCity = {
-      ...city,
-      localDate: formatCityLocalDate(city.timezone),
-    };
+    if (!isValidCity(city)) {
+      return;
+    }
 
-    setSelectedCity(enrichedCity);
+    const normalizedCity = normalizeCityRecord(city);
+    setStoredSelectedCity(normalizedCity);
+    setStoredRecentCities((prevList) =>
+      addCityToRecentSearches(prevList, normalizedCity)
+    );
+  };
 
-    // Update recent searches: prepend new selection and remove existing duplicate
-    setRecentCities((prevList) => {
-      const filtered = prevList.filter(
-        (item) => item.id !== city.id && !(item.name === city.name && item.country === city.country)
-      );
-      return [
-        {
-          id: city.id,
-          name: city.name,
-          country: city.country,
-          admin1: city.admin1 || '',
-          latitude: city.latitude,
-          longitude: city.longitude,
-          timezone: city.timezone || 'UTC',
-        },
-        ...filtered,
-      ].slice(0, 6);
-    });
+  const handleRemoveRecentCity = (cityId) => {
+    setStoredRecentCities((prevList) =>
+      removeCityFromRecentSearches(prevList, cityId)
+    );
+  };
+
+  const handleClearRecentCities = () => {
+    setStoredRecentCities(EMPTY_RECENT_CITIES);
   };
 
   return (
@@ -89,6 +110,8 @@ function App() {
         recentCities={recentCities}
         selectedCityId={selectedCity.id}
         onSelectCity={handleSelectCity}
+        onRemoveRecentCity={handleRemoveRecentCity}
+        onClearRecentCities={handleClearRecentCities}
         unit={unit}
         onUnitChange={handleUnitChange}
         isOpen={isMobileSidebarOpen}
