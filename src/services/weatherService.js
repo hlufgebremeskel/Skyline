@@ -32,14 +32,14 @@ const DAILY_FORECAST_DAYS = 7;
  */
 function parseCurrentWeather(current, daily = {}, timezone = 'UTC') {
   const highTemp =
-    daily.temperature_2m_max && daily.temperature_2m_max.length > 0
-      ? Math.round(daily.temperature_2m_max[0])
-      : Math.round(current.temperature_2m);
+    daily.temperature_2m_max && typeof daily.temperature_2m_max[0] === 'number'
+      ? daily.temperature_2m_max[0]
+      : current.temperature_2m;
 
   const lowTemp =
-    daily.temperature_2m_min && daily.temperature_2m_min.length > 0
-      ? Math.round(daily.temperature_2m_min[0])
-      : Math.round(current.temperature_2m);
+    daily.temperature_2m_min && typeof daily.temperature_2m_min[0] === 'number'
+      ? daily.temperature_2m_min[0]
+      : current.temperature_2m;
 
   const sunrise =
     daily.sunrise && daily.sunrise.length > 0
@@ -52,8 +52,8 @@ function parseCurrentWeather(current, daily = {}, timezone = 'UTC') {
       : '--:--';
 
   return {
-    temperature: Math.round(current.temperature_2m),
-    feelsLike: Math.round(current.apparent_temperature),
+    temperature: current.temperature_2m,
+    feelsLike: current.apparent_temperature,
     highTemp,
     lowTemp,
     humidity: current.relative_humidity_2m,
@@ -123,7 +123,7 @@ function parseHourlyForecast(hourly, currentTime) {
       isoTime,
       time: i === startIndex ? 'Now' : formatHourFromIso(isoTime),
       clockTime: formatHourFromIso(isoTime),
-      temperature: typeof rawTemp === 'number' ? Math.round(rawTemp) : null,
+      temperature: typeof rawTemp === 'number' ? rawTemp : null,
       weatherCode,
       description: getWeatherDescription(weatherCode),
       iconType: getWeatherIconType(weatherCode, isDay),
@@ -175,8 +175,8 @@ function parseDailyForecast(daily) {
       weatherCode,
       description: getWeatherDescription(weatherCode),
       iconType: getWeatherIconType(weatherCode, 1),
-      minTemp: typeof rawMin === 'number' ? Math.round(rawMin) : null,
-      maxTemp: typeof rawMax === 'number' ? Math.round(rawMax) : null,
+      minTemp: typeof rawMin === 'number' ? rawMin : null,
+      maxTemp: typeof rawMax === 'number' ? rawMax : null,
       sunrise: formatTimeFromIso(sunrises[i]),
       sunset: formatTimeFromIso(sunsets[i]),
       maxWindSpeed: typeof rawWind === 'number' ? Math.round(rawWind) : 0,
