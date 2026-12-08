@@ -1,4 +1,4 @@
-import { formatTemperature } from '../utils/temperature.js';
+import { formatTemperatureWithUnit } from '../utils/temperature.js';
 import WeatherIcon from './WeatherIcon.jsx';
 
 /**
@@ -42,10 +42,10 @@ function CurrentWeather({ weather, unit = 'C', isLoading = false }) {
     );
   }
 
-  const currentTemp = formatTemperature(weather.temperature, unit);
-  const feelsLike = formatTemperature(weather.feelsLike, unit);
-  const highTemp = formatTemperature(weather.highTemp, unit);
-  const lowTemp = formatTemperature(weather.lowTemp, unit);
+  const currentTemp = formatTemperatureWithUnit(weather.temperature, unit);
+  const feelsLike = formatTemperatureWithUnit(weather.feelsLike, unit);
+  const highTemp = formatTemperatureWithUnit(weather.highTemp, unit);
+  const lowTemp = formatTemperatureWithUnit(weather.lowTemp, unit);
 
   return (
     <article
@@ -66,18 +66,15 @@ function CurrentWeather({ weather, unit = 'C', isLoading = false }) {
             size={56}
             className="current-weather-icon"
           />
-          <p className="current-temp">
-            {currentTemp}°{unit}
-          </p>
+          <p className="current-temp">{currentTemp}</p>
         </div>
 
         <div className="current-weather-meta">
           <p>
-            Feels like <strong>{feelsLike}°{unit}</strong>
+            Feels like <strong>{feelsLike}</strong>
           </p>
           <p>
-            High <strong>{highTemp}°{unit}</strong> / Low{' '}
-            <strong>{lowTemp}°{unit}</strong>
+            High <strong>{highTemp}</strong> / Low <strong>{lowTemp}</strong>
           </p>
         </div>
       </div>
