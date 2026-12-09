@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Weatherly – Dashboard Layout & Header Styles (Phase 3)
+   Skyline – Dashboard Layout & Header Styles
    ========================================================================== */
 
 /* Main Two-Column Application Shell */
@@ -132,6 +132,7 @@
   grid-template-columns: 1fr 1.6fr;
   gap: 1.5rem;
   align-items: stretch;
+  scroll-margin-top: 1.5rem;
 }
 
 /* Common Section Headers */
@@ -165,6 +166,7 @@
   box-shadow: var(--shadow-sm);
   backdrop-filter: blur(12px);
   min-width: 0;
+  scroll-margin-top: 1.5rem;
 }
 
 /* Responsive Media Queries */
