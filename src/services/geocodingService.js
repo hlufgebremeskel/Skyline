@@ -5,6 +5,8 @@
  * Endpoint: https://geocoding-api.open-meteo.com/v1/search
  */
 
+import { fetchJson } from './apiClient.js';
+
 const GEOCODING_BASE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 
 /**
@@ -16,9 +18,9 @@ const GEOCODING_BASE_URL = 'https://geocoding-api.open-meteo.com/v1/search';
  * @returns {Promise<Array<Object>>} List of normalized location objects.
  */
 export async function searchCities(query, count = 8, signal = null) {
-  const trimmed = query.trim();
+  const trimmed = typeof query === 'string' ? query.trim() : '';
 
-  // Return empty array immediately if query is too short
+  // Return empty array immediately if query is empty or too short
   if (!trimmed || trimmed.length < 2) {
     return [];
   }
@@ -28,16 +30,13 @@ export async function searchCities(query, count = 8, signal = null) {
   )}&count=${count}&language=en&format=json`;
 
   try {
-    const response = await fetch(url, { signal });
-
-    if (!response.ok) {
-      throw new Error(`Geocoding server responded with status: ${response.status}`);
-    }
-
-    const data = await response.json();
+    const data = await fetchJson(url, {
+      signal,
+      serviceName: 'Location search',
+    });
 
     // If no matching locations are found, Open-Meteo omits the "results" field
-    if (!data.results || !Array.isArray(data.results)) {
+    if (!data || !Array.isArray(data.results)) {
       return [];
     }
 
@@ -58,10 +57,6 @@ export async function searchCities(query, count = 8, signal = null) {
     if (error.name === 'AbortError') {
       return [];
     }
-    // Re-throw genuine network or server errors so the UI can display a helpful error message
-    throw new Error(
-      error.message || 'Unable to connect to the location search service.'
-    );
+    throw error;
   }
 }
-
