@@ -16,7 +16,7 @@ import WeatherIcon from './WeatherIcon.jsx';
  * @param {boolean} [props.isLoading=false] - Whether weather data is loading.
  */
 function CurrentWeather({ weather, unit = 'C', isLoading = false }) {
-  if (isLoading || !weather) {
+  if (isLoading) {
     return (
       <article
         className="current-weather-card is-loading"
@@ -40,6 +40,10 @@ function CurrentWeather({ weather, unit = 'C', isLoading = false }) {
         </div>
       </article>
     );
+  }
+
+  if (!weather) {
+    return null;
   }
 
   const currentTemp = formatTemperatureWithUnit(weather.temperature, unit);
