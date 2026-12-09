@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import CurrentWeather from './components/CurrentWeather.jsx';
 import DailyForecast from './components/DailyForecast.jsx';
 import ErrorMessage from './components/ErrorMessage.jsx';
@@ -22,9 +22,9 @@ import {
   normalizeTemperatureUnit,
 } from './utils/temperature.js';
 
-const STORAGE_UNIT_KEY = 'weatherly_temperature_unit';
-const STORAGE_RECENT_CITIES_KEY = 'weatherly_recent_searches';
-const STORAGE_SELECTED_CITY_KEY = 'weatherly_selected_city';
+const STORAGE_UNIT_KEY = 'skyline_temperature_unit';
+const STORAGE_RECENT_CITIES_KEY = 'skyline_recent_searches';
+const STORAGE_SELECTED_CITY_KEY = 'skyline_selected_city';
 const EMPTY_RECENT_CITIES = [];
 
 function App() {
@@ -44,20 +44,29 @@ function App() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const unit = normalizeTemperatureUnit(storedUnit);
-  const recentCities = sanitizeRecentCities(storedRecentCities);
 
-  const activeBaseCity = isValidCity(storedSelectedCity)
-    ? normalizeCityRecord(storedSelectedCity)
-    : DEFAULT_CITY;
+  const recentCities = useMemo(
+    () => sanitizeRecentCities(storedRecentCities),
+    [storedRecentCities]
+  );
 
-  const selectedCity = {
-    ...activeBaseCity,
-    localDate: formatCityLocalDate(activeBaseCity.timezone),
-  };
+  const selectedCity = useMemo(() => {
+    const activeBaseCity = isValidCity(storedSelectedCity)
+      ? normalizeCityRecord(storedSelectedCity)
+      : DEFAULT_CITY;
 
-  const handleUnitChange = (nextUnit) => {
-    setStoredUnit(normalizeTemperatureUnit(nextUnit));
-  };
+    return {
+      ...activeBaseCity,
+      localDate: formatCityLocalDate(activeBaseCity.timezone),
+    };
+  }, [storedSelectedCity]);
+
+  const handleUnitChange = useCallback(
+    (nextUnit) => {
+      setStoredUnit(normalizeTemperatureUnit(nextUnit));
+    },
+    [setStoredUnit]
+  );
 
   // Live real-time weather, hourly forecast, and 7-day forecast via useWeather hook
   const {
@@ -80,27 +89,43 @@ function App() {
    *
    * @param {Object} city - The city object from Geocoding or Recent list.
    */
-  const handleSelectCity = (city) => {
-    if (!isValidCity(city)) {
-      return;
-    }
+  const handleSelectCity = useCallback(
+    (city) => {
+      if (!isValidCity(city)) {
+        return;
+      }
 
-    const normalizedCity = normalizeCityRecord(city);
-    setStoredSelectedCity(normalizedCity);
-    setStoredRecentCities((prevList) =>
-      addCityToRecentSearches(prevList, normalizedCity)
-    );
-  };
+      const normalizedCity = normalizeCityRecord(city);
+      setStoredSelectedCity(normalizedCity);
+      setStoredRecentCities((prevList) =>
+        addCityToRecentSearches(prevList, normalizedCity)
+      );
+    },
+    [setStoredSelectedCity, setStoredRecentCities]
+  );
 
-  const handleRemoveRecentCity = (cityId) => {
-    setStoredRecentCities((prevList) =>
-      removeCityFromRecentSearches(prevList, cityId)
-    );
-  };
+  const handleRemoveRecentCity = useCallback(
+    (cityId) => {
+      setStoredRecentCities((prevList) =>
+        removeCityFromRecentSearches(prevList, cityId)
+      );
+    },
+    [setStoredRecentCities]
+  );
 
-  const handleClearRecentCities = () => {
+  const handleClearRecentCities = useCallback(() => {
     setStoredRecentCities(EMPTY_RECENT_CITIES);
-  };
+  }, [setStoredRecentCities]);
+
+  const handleOpenMobileMenu = useCallback(() => {
+    setIsMobileSidebarOpen(true);
+  }, []);
+
+  const handleCloseMobileMenu = useCallback(() => {
+    setIsMobileSidebarOpen(false);
+  }, []);
+
+  const showWeatherSections = isWeatherLoading || !weatherError;
 
   return (
     <div className="app-layout">
@@ -115,7 +140,7 @@ function App() {
         unit={unit}
         onUnitChange={handleUnitChange}
         isOpen={isMobileSidebarOpen}
-        onClose={() => setIsMobileSidebarOpen(false)}
+        onClose={handleCloseMobileMenu}
       />
 
       <div className="dashboard-main">
@@ -124,7 +149,7 @@ function App() {
           onSelectCity={handleSelectCity}
           unit={unit}
           onUnitChange={handleUnitChange}
-          onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
+          onOpenMobileMenu={handleOpenMobileMenu}
         />
 
         <main className="dashboard-content">
@@ -136,32 +161,38 @@ function App() {
             />
           )}
 
-          <section
-            id="overview"
-            className="overview-grid"
-            aria-label="Current weather overview"
-          >
-            <CurrentWeather
-              weather={weather}
-              unit={unit}
-              isLoading={isWeatherLoading}
-            />
-            <WeatherDetails
-              weather={weather}
-              isLoading={isWeatherLoading}
-            />
-          </section>
+          {showWeatherSections && (
+            <>
+              <section
+                id="overview"
+                className="overview-grid"
+                aria-label="Current weather overview"
+              >
+                <CurrentWeather
+                  weather={weather}
+                  unit={unit}
+                  isLoading={isWeatherLoading}
+                />
+                <WeatherDetails
+                  weather={weather}
+                  isLoading={isWeatherLoading}
+                />
+              </section>
 
-          <HourlyForecast
-            hours={hourlyForecast}
-            unit={unit}
-            isLoading={isWeatherLoading}
-          />
-          <DailyForecast
-            days={dailyForecast}
-            unit={unit}
-            isLoading={isWeatherLoading}
-          />
+              <HourlyForecast
+                key={`hourly-${selectedCity.id}`}
+                hours={hourlyForecast}
+                unit={unit}
+                isLoading={isWeatherLoading}
+              />
+              <DailyForecast
+                key={`daily-${selectedCity.id}`}
+                days={dailyForecast}
+                unit={unit}
+                isLoading={isWeatherLoading}
+              />
+            </>
+          )}
         </main>
       </div>
     </div>
