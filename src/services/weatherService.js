@@ -17,6 +17,7 @@ import {
   getWeatherDescription,
   getWeatherIconType,
 } from '../utils/weatherCodes.js';
+import { fetchJson } from './apiClient.js';
 
 const WEATHER_BASE_URL = 'https://api.open-meteo.com/v1/forecast';
 const HOURLY_FORECAST_COUNT = 24;
@@ -202,7 +203,12 @@ export async function fetchWeatherForecast(
   timezone = 'auto',
   signal = null
 ) {
-  if (typeof latitude !== 'number' || typeof longitude !== 'number') {
+  if (
+    typeof latitude !== 'number' ||
+    !Number.isFinite(latitude) ||
+    typeof longitude !== 'number' ||
+    !Number.isFinite(longitude)
+  ) {
     throw new Error('Valid latitude and longitude coordinates are required.');
   }
 
@@ -241,15 +247,12 @@ export async function fetchWeatherForecast(
   const url = `${WEATHER_BASE_URL}?${queryParams.toString()}`;
 
   try {
-    const response = await fetch(url, { signal });
+    const data = await fetchJson(url, {
+      signal,
+      serviceName: 'Weather service',
+    });
 
-    if (!response.ok) {
-      throw new Error(`Weather server responded with status: ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    if (!data.current) {
+    if (!data || !data.current) {
       throw new Error('Malformed weather response: current conditions not found.');
     }
 
@@ -262,8 +265,6 @@ export async function fetchWeatherForecast(
     if (error.name === 'AbortError') {
       return null;
     }
-    throw new Error(
-      error.message || 'Unable to retrieve weather forecast for this location.'
-    );
+    throw error;
   }
 }
