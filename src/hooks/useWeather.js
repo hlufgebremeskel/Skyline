@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchWeatherForecast } from '../services/weatherService.js';
 
+const EMPTY_LIST = [];
+
 /**
  * Custom React Hook: useWeather
  *
  * Fetches and manages real-time weather, hourly forecast, and 7-day daily forecast
- * data for given coordinates. Automatically refetches whenever coordinates or
- * timezone change, provides loading and error states, and supports manual refetching.
+ * data for given coordinates. Automatically transitions into loading state when
+ * coordinates change, clears stale city data on error, and supports retrying.
  *
  * @param {number|null} latitude - Latitude coordinate.
  * @param {number|null} longitude - Longitude coordinate.
@@ -14,16 +16,28 @@ import { fetchWeatherForecast } from '../services/weatherService.js';
  * @returns {Object} { weather, hourlyForecast, dailyForecast, isLoading, error, refetch }
  */
 export function useWeather(latitude, longitude, timezone = 'auto') {
-  const [weather, setWeather] = useState(null);
-  const [hourlyForecast, setHourlyForecast] = useState([]);
-  const [dailyForecast, setDailyForecast] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [reloadTrigger, setReloadTrigger] = useState(0);
+  const [fetchState, setFetchState] = useState({
+    resolvedKey: null,
+    weather: null,
+    hourlyForecast: EMPTY_LIST,
+    dailyForecast: EMPTY_LIST,
+    error: null,
+  });
+
+  const hasValidCoords =
+    typeof latitude === 'number' &&
+    Number.isFinite(latitude) &&
+    typeof longitude === 'number' &&
+    Number.isFinite(longitude);
+
+  const requestKey = hasValidCoords
+    ? `${latitude}:${longitude}:${timezone}:${reloadTrigger}`
+    : null;
 
   useEffect(() => {
-    if (typeof latitude !== 'number' || typeof longitude !== 'number') {
-      return;
+    if (!requestKey) {
+      return undefined;
     }
 
     let isSubscribed = true;
@@ -32,17 +46,24 @@ export function useWeather(latitude, longitude, timezone = 'auto') {
     fetchWeatherForecast(latitude, longitude, timezone, controller.signal)
       .then((data) => {
         if (isSubscribed && data) {
-          setWeather(data.current);
-          setHourlyForecast(data.hourly || []);
-          setDailyForecast(data.daily || []);
-          setError(null);
-          setIsLoading(false);
+          setFetchState({
+            resolvedKey: requestKey,
+            weather: data.current,
+            hourlyForecast: data.hourly || EMPTY_LIST,
+            dailyForecast: data.daily || EMPTY_LIST,
+            error: null,
+          });
         }
       })
       .catch((err) => {
         if (isSubscribed) {
-          setError(err.message || 'Failed to load weather data.');
-          setIsLoading(false);
+          setFetchState({
+            resolvedKey: requestKey,
+            weather: null,
+            hourlyForecast: EMPTY_LIST,
+            dailyForecast: EMPTY_LIST,
+            error: err.message || 'Failed to load weather data.',
+          });
         }
       });
 
@@ -50,19 +71,21 @@ export function useWeather(latitude, longitude, timezone = 'auto') {
       isSubscribed = false;
       controller.abort();
     };
-  }, [latitude, longitude, timezone, reloadTrigger]);
+  }, [requestKey, latitude, longitude, timezone]);
 
   const refetch = useCallback(() => {
-    setIsLoading(true);
     setReloadTrigger((prev) => prev + 1);
   }, []);
 
+  const isCurrentResolved = Boolean(requestKey) && fetchState.resolvedKey === requestKey;
+  const isLoading = Boolean(requestKey) && !isCurrentResolved;
+
   return {
-    weather,
-    hourlyForecast,
-    dailyForecast,
+    weather: isCurrentResolved ? fetchState.weather : null,
+    hourlyForecast: isCurrentResolved ? fetchState.hourlyForecast : EMPTY_LIST,
+    dailyForecast: isCurrentResolved ? fetchState.dailyForecast : EMPTY_LIST,
     isLoading,
-    error,
+    error: isCurrentResolved ? fetchState.error : null,
     refetch,
   };
 }
