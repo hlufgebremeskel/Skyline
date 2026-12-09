@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { CalendarDays, Clock, CloudSun, History, LayoutDashboard, MapPin, X } from 'lucide-react';
 import UnitToggle from './UnitToggle.jsx';
 
@@ -20,6 +21,24 @@ function Sidebar({
   isOpen = false,
   onClose,
 }) {
+  // Close the mobile navigation drawer when pressing Escape
+  useEffect(() => {
+    if (!isOpen || !onClose) {
+      return undefined;
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
   const handleNavClick = (sectionId) => {
     onSelectSection(sectionId);
     if (onClose) {
@@ -44,14 +63,14 @@ function Sidebar({
 
       <aside
         className={`sidebar ${isOpen ? 'is-open' : ''}`}
-        aria-label="Weatherly sidebar"
+        aria-label="Skyline sidebar"
       >
         <div className="sidebar-brand">
           <div className="brand-logo">
             <CloudSun size={26} aria-hidden="true" />
           </div>
           <div className="brand-text">
-            <p className="brand-name">Weatherly</p>
+            <p className="brand-name">Skyline</p>
             <p className="brand-tagline">Your weather, beautifully presented.</p>
           </div>
 
