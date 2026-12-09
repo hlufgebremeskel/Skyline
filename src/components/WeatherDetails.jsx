@@ -17,7 +17,7 @@ import WeatherCard from './WeatherCard.jsx';
  * @param {boolean} [props.isLoading=false] - Whether data is currently loading.
  */
 function WeatherDetails({ weather, isLoading = false }) {
-  if (isLoading || !weather) {
+  if (isLoading) {
     return (
       <section
         className="weather-details is-loading"
@@ -37,27 +37,31 @@ function WeatherDetails({ weather, isLoading = false }) {
     );
   }
 
+  if (!weather) {
+    return null;
+  }
+
   const detailItems = [
     {
       id: 'humidity',
       title: 'Humidity',
-      value: weather.humidity,
-      unit: '%',
+      value: weather.humidity ?? '--',
+      unit: typeof weather.humidity === 'number' ? '%' : '',
       subtitle: 'Relative air moisture',
       icon: Droplets,
     },
     {
       id: 'wind-speed',
       title: 'Wind Speed',
-      value: weather.windSpeed,
-      unit: 'km/h',
+      value: weather.windSpeed ?? '--',
+      unit: typeof weather.windSpeed === 'number' ? 'km/h' : '',
       subtitle: 'Surface wind velocity',
       icon: Wind,
     },
     {
       id: 'wind-direction',
       title: 'Wind Direction',
-      value: weather.windDirection,
+      value: weather.windDirection || 'N/A',
       unit: '',
       subtitle:
         typeof weather.windDirectionDeg === 'number'
@@ -68,7 +72,7 @@ function WeatherDetails({ weather, isLoading = false }) {
     {
       id: 'precipitation',
       title: 'Precipitation',
-      value: weather.precipitation,
+      value: weather.precipitation ?? 0,
       unit: 'mm',
       subtitle: 'Current rainfall accumulation',
       icon: CloudRain,
@@ -76,7 +80,7 @@ function WeatherDetails({ weather, isLoading = false }) {
     {
       id: 'sunrise',
       title: 'Sunrise',
-      value: weather.sunrise,
+      value: weather.sunrise || '--:--',
       unit: '',
       subtitle: 'Local morning sunrise',
       icon: Sunrise,
@@ -84,7 +88,7 @@ function WeatherDetails({ weather, isLoading = false }) {
     {
       id: 'sunset',
       title: 'Sunset',
-      value: weather.sunset,
+      value: weather.sunset || '--:--',
       unit: '',
       subtitle: 'Local evening sunset',
       icon: Sunset,
