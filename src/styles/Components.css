@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Weatherly – Component Specific Styles (Phase 7)
+   Skyline – Component Specific Styles
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -48,6 +48,12 @@
   font-size: 0.9rem;
   width: 100%;
   outline: none;
+}
+
+.search-input::-webkit-search-cancel-button,
+.search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .search-input::placeholder {
